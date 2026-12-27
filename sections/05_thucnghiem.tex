@@ -1,0 +1,50 @@
+\section{Ràng buộc chân vật lý trên FPGA}
+Các chân được khai báo trong \code{arty_a7_memory.xdc}. Toàn bộ tín hiệu GPIO dùng chuẩn LVCMOS33. Clock E3 được khai báo chu kỳ 10 ns. Bảng \ref{tab:xdc} trình bày đúng thứ tự bit của các nhóm cổng đầu vào, LED và VGA trong dự án.
+\begin{table}[H]
+\centering
+\caption{Gán chân vật lý theo tệp arty\_a7\_memory.xdc}
+\label{tab:xdc}
+\begin{tabularx}{\textwidth}{P{3.45cm}P{5cm}Y}
+\toprule
+\textbf{Tín hiệu}&\textbf{Chân FPGA theo thứ tự}&\textbf{Vị trí/chức năng}\\\midrule
+\code{clk100mhz}& E3 & Clock 100 MHz\\
+\code{btn[0..3]} & D9, C9, B9, B8 & BTN0--BTN3\\
+\code{sw[0]} & A8 & SW0, reset\\
+\code{led[0..3]} & H5, J5, T9, T10 & Bốn LED đơn\\
+\code{vga_r[0..3]} & E15, E16, D15, C15 & JB, kênh đỏ\\
+\code{vga_b[0..3]} & J17, J18, K15, J15 & JB, kênh xanh lam\\
+\code{vga_g[0..3]} & U12, V12, V10, V11 & JC, kênh xanh lục\\
+\code{vga_hs}, \code{vga_vs} & U14, V14 & JC, HSYNC và VSYNC\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Lắp đặt và quy trình thử nghiệm}
+Đầu tiên, cắm module Pmod VGA vào đúng hai đầu JB và JC trên kit như sơ đồ Hình \ref{fig:connection}, sau đó nối cáp VGA đến màn hình. Dùng cáp USB để cấp nguồn/nạp bitstream cho kit từ máy tính. Mở Hardware Manager, kết nối thiết bị và nạp bitstream đã tạo. Chọn nguồn vào VGA trên màn hình, gạt SW0 lên 1 rồi hạ xuống 0 để khởi tạo ván chơi.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/kit.png}
+\caption{Hệ thống thử nghiệm Memory Game trên kit Arty A7-35T}
+\label{fig:kit}
+\end{figure}
+Hình \ref{fig:kit} trình bày hệ thống được lắp đặt tại phòng thực hành. Sau khi nạp bitstream, bàn chơi được hiển thị trên màn hình VGA.
+
+\section{Kết quả hiển thị và kiểm tra trò chơi}
+\subsection{Trạng thái ban đầu và di chuyển con trỏ}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.89\textwidth]{figures/initial.png}
+\caption{Giao diện bàn chơi khi chưa ghép cặp nào}
+\label{fig:initial}
+\end{figure}
+Khi bắt đầu trò chơi, cả 16 thẻ đều úp, con trỏ nằm ở ô đầu tiên và thanh tiến độ phía trên chưa có đoạn nào chuyển sang màu xanh. Người chơi dùng các nút nhấn trên kit để di chuyển viền vàng đến thẻ cần chọn. Hình \ref{fig:kit} thể hiện con trỏ ở ô cuối của hàng đầu tiên.
+
+\subsection{Hiển thị thẻ đã ghép và số cặp đúng}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/two_pairs.png}
+\caption{Trạng thái trò chơi sau khi tìm được hai cặp thẻ}
+\label{fig:two}
+\end{figure}
+Trong Hình \ref{fig:two}, người chơi đã tìm được hai cặp thẻ số 0 và số 3. Hai thẻ số 0 có nền đỏ, hai thẻ số 3 có nền tím. Các thẻ này vẫn được mở, còn những thẻ khác giữ nguyên mặt sau màu xanh. Viền xanh đánh dấu thẻ đã ghép, viền vàng đánh dấu vị trí đang chọn. Hai đoạn đầu của thanh tiến độ chuyển sang màu xanh, tương ứng với hai cặp đã tìm được.
