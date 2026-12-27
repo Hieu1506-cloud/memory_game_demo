@@ -1,0 +1,9 @@
+\section{Thiết lập mô phỏng}
+Em sử dụng testbench \code{tb_memory_game.vhd} để kiểm tra khối điều khiển trò chơi. Trong testbench, tín hiệu clock có chu kỳ 10 ns, tương ứng tần số 100 MHz. Các thao tác nhấn nút được tạo bằng thủ tục \code{press} và đưa trực tiếp vào khối \code{memory_game}.
+
+Để rút ngắn thời gian mô phỏng, em đặt tham số \code{HOLD_CYCLES} bằng 8, tương ứng thời gian chờ 80 ns thay vì 1 giây như khi chạy trên kit. Testbench lần lượt thực hiện thao tác reset, di chuyển con trỏ và lật hai thẻ. Hai ô 0 và 1 được sử dụng cho trường hợp khác giá trị, còn hai ô 0 và 11 có cùng giá trị thẻ. Các lệnh \code{assert} kiểm tra sự thay đổi của con trỏ, trạng thái thẻ và số cặp đã ghép.
+
+\section{Tổng hợp và triển khai trên Vivado}
+Dự án được tạo bằng Vivado 2022.2 với dòng FPGA Artix-7 trên kit Arty A7-35T. Tệp \code{create_project.tcl} khai báo các tệp VHDL, tệp ràng buộc chân XDC và testbench. Khối \code{top} được chọn làm module chính của thiết kế.
+
+Sau khi thêm các tệp nguồn, em tiến hành tổng hợp thiết kế (Run Synthesis) và triển khai (Run Implementation). Vivado sử dụng kết quả triển khai để tạo tệp bitstream. Kit được kết nối với máy tính qua USB, sau đó nạp bitstream bằng Hardware Manager.

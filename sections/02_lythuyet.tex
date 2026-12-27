@@ -1,0 +1,94 @@
+\section{Cơ sở lý thuyết}
+\subsection{FPGA và mô tả phần cứng VHDL}
+FPGA là vi mạch số có các khối logic lập trình được, các phần tử nhớ và mạng liên kết có thể cấu hình. Trong VHDL, một khối được mô tả thông qua \textit{entity} (cổng vào/ra, tham số) và \textit{architecture} (cấu trúc hoặc hành vi RTL). Các tiến trình đồng bộ theo cạnh lên xung nhịp thực hiện lưu trạng thái; các mạch tổ hợp xử lý dữ liệu và tạo đầu ra từ tín hiệu hiện tại. Vivado chuyển thiết kế RTL thành mạch logic, bố trí và định tuyến trên FPGA rồi tạo bitstream để cấu hình kit.
+
+Trong hệ thống Memory Game, phần cứng xử lý điều khiển, cập nhật vị trí điểm ảnh và tạo màu RGB song song. Tất cả các thanh ghi sử dụng chung clock 100 MHz. Thay vì tạo thêm một miền xung nhịp 25 MHz, khối VGA sử dụng tín hiệu cho phép cập nhật điểm ảnh sau mỗi bốn chu kỳ. Thiết kế nhờ vậy đơn giản hóa việc trao đổi trạng thái trò chơi với khối hiển thị.
+
+\subsection{Cơ chế trò chơi Memory và biểu diễn dữ liệu}
+Bàn chơi gồm $4\times4=16$ phần tử. Mỗi thẻ có chỉ số $i\in[0,15]$, được biểu diễn bằng vị trí hàng $r$ và cột $c$ ($0\leq r,c\leq3$):
+\begin{equation}
+i=4r+c,\qquad r=\left\lfloor\frac{i}{4}\right\rfloor,\qquad c=i\bmod4.
+\end{equation}
+Giá trị thẻ (ID) có miền $0\ldots7$ nên về mặt thông tin chỉ cần 3 bit mỗi thẻ. Tổng dung lượng thông tin của bảng thẻ là $16\times3=48$ bit; trong chương trình, đây là hằng mảng VHDL, không phải RAM ghi/đọc động. Trình tổng hợp có thể thực hiện ánh xạ bằng logic tổ hợp.
+
+Hai mặt nạ 16 bit được dùng để biểu diễn trạng thái: \code{matched_mask(i)} đánh dấu thẻ đã ghép, còn \code{open_mask(i)} biểu diễn thẻ đang hiển thị mặt trước. Gọi $M_i$ là bit ghép và $O_i$ là bit mở thẻ. Khi hai thẻ tạm mở là $a,b$, điều kiện ghép thành công là
+\begin{equation}
+    \operatorname{CARD\_MAP}(a)=\operatorname{CARD\_MAP}(b),\quad
+    a\ne b,\quad M_a=M_b=0.
+\end{equation}
+Số cặp tìm được $P$ nằm trong khoảng $0\leq P\leq8$. Sau mỗi lần xử lý thành công, hai bit ghép được đặt lên 1 và $P$ tăng một đơn vị. Vì không cho phép chọn lại thẻ đã ghép, số bit 1 của mặt nạ ghép luôn bằng $2P$ trong trạng thái ổn định.
+
+\subsection{Máy trạng thái hữu hạn}
+FSM (Finite State Machine) dùng trạng thái hiện tại cùng sự kiện đầu vào để quyết định trạng thái tiếp theo. Trong đề tài, trạng thái được lưu trong thanh ghi; việc lựa chọn thẻ chỉ được xử lý khi đang chờ thẻ, còn khi đang hiển thị cặp hoặc kết thúc thì bỏ qua thao tác nút nhấn.
+\begin{itemize}
+\item \code{WAIT_FIRST}: chờ người chơi chọn thẻ thứ nhất.
+\item \code{WAIT_SECOND}: giữ thẻ thứ nhất mở và chờ thẻ thứ hai.
+\item \code{SHOW_PAIR}: hiển thị cả hai thẻ trong một khoảng thời gian rồi kiểm tra ID.
+\item \code{WON}: đã tìm đủ tám cặp, không cập nhật trò chơi cho tới reset.
+\end{itemize}
+Cách tổ chức này giúp phân tách rõ thời điểm nhận dữ liệu, kiểm tra điều kiện và thay đổi trạng thái, tránh trường hợp nhấn thêm nút trong khi hai thẻ đang chờ được đánh giá.
+
+\subsection{Đồng bộ và chống dội nút nhấn}
+Nút nhấn cơ học có thể thay đổi nhiều lần trong thời gian ngắn khi tiếp điểm đóng hoặc mở. Ngoài ra, tín hiệu tới FPGA không đồng bộ với clock 100 MHz nên có nguy cơ vi phạm thời gian setup/hold của flip-flop. Khối vào sử dụng hai flip-flop đồng bộ liên tiếp nhằm giảm nguy cơ lan truyền trạng thái siêu ổn định, sau đó dùng bộ đếm xác nhận mức tín hiệu đã ổn định trong khoảng thời gian yêu cầu.
+
+Với \code{STABLE_CYCLES = 1000000}, khoảng thời gian lọc danh định tại clock 100 MHz là
+\begin{equation}
+T_{\mathrm{debounce}}=\frac{10^6}{100\times10^6}=0{,}01~\text{s}=10~\text{ms}.
+\end{equation}
+Sau khi xác nhận mức 1, khối tạo xung \code{btn_pulse} kéo dài đúng một chu kỳ clock (10 ns). Nhờ vậy, giữ một nút trong thời gian dài không tạo ra nhiều lần di chuyển hoặc lật thẻ liên tiếp. Khi nhả nút, bộ lọc xác nhận mức 0 để sẵn sàng cho lần nhấn kế tiếp.
+
+\subsection{Nguyên lý tạo tín hiệu VGA}
+VGA truyền ba thành phần màu RGB song song với tín hiệu đồng bộ ngang HSYNC và đồng bộ dọc VSYNC. Màn hình quét điểm ảnh lần lượt theo từng dòng. Mỗi dòng và mỗi khung gồm vùng hiển thị hữu hiệu, khoảng đệm trước (Front Porch), xung đồng bộ và khoảng đệm sau (Back Porch). RGB được đặt về 0 trong khoảng không hiển thị.
+
+\begin{table}[H]
+\centering
+\caption{Thông số thời gian VGA trong mã nguồn}
+\label{tab:vga}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Thành phần}&\textbf{Chiều ngang (pixel)}&\textbf{Chiều dọc (dòng)}\\\midrule
+Vùng hữu hiệu & 640 & 480\\
+Front Porch & 16 & 10\\
+Sync Pulse & 96 & 2\\
+Back Porch & 48 & 33\\\midrule
+Tổng & 800 & 525\\\bottomrule
+\end{tabular}
+\end{table}
+Mã nguồn tạo pixel enable bằng bộ đếm 2 bit, cập nhật tọa độ khi \code{div4 = "11"}. Do đó:
+\begin{align}
+ f_{\mathrm{pixel}} &= \frac{100~\text{MHz}}{4}=25~\text{MHz}, &
+ T_{\mathrm{pixel}} &=40~\text{ns},\\
+ f_H &=\frac{25\times10^6}{800}=31{,}25~\text{kHz}, &
+ T_H&=32~\mu\text{s},\\
+ f_V &=\frac{25\times10^6}{800\times525}\approx59{,}52~\text{Hz}, &
+ T_V&=16{,}8~\text{ms}.
+\end{align}
+Tần số 25 MHz thấp hơn một chút so với mức danh định 25,175 MHz dùng cho chế độ VGA 640x480 gần 60 Hz; màn hình thử nghiệm trong đề tài đã nhận được hình ảnh. Tuy nhiên điều này không bảo đảm mọi màn hình đều tương thích.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.019cm,y=0.75cm,>=Latex, font=\small]
+\fill[blue!16] (0,0) rectangle (640,0.63);
+\fill[gray!18] (640,0) rectangle (656,0.63);
+\fill[orange!35] (656,0) rectangle (752,0.63);
+\fill[gray!30] (752,0) rectangle (800,0.63);
+\draw (0,0) rectangle (800,0.63);
+\foreach \x in {640,656,752}{\draw (\x,0)--(\x,0.63);}
+\node at (320,0.31){640 pixel hữu hiệu};
+\draw[<->] (0,-0.43)--node[below]{Một dòng: 800 pixel, 32 $\mu$s}(800,-0.43);
+\draw[very thick,blue!70!black] (0,1.15)--(656,1.15)--(656,0.85)--(752,0.85)--(752,1.15)--(800,1.15);
+\node[anchor=west] at (0,1.45){HSYNC (tích cực mức thấp)};
+\draw[<-] (648,0.63)--(610,1.85) node[above]{16};
+\draw[<-] (704,0.32)--(704,0.02) node[below=3pt]{96};
+\node[above] at (776,1.85){48};\draw[->] (776,1.83)--(776,0.63);
+\end{tikzpicture}
+\caption{Minh họa cấu trúc một dòng VGA và khoảng xung HSYNC}
+\label{fig:vgatiming}
+\end{figure}
+Khối \code{vga_controller} duy trì bộ đếm ngang $h=0\ldots799$ và dọc $v=0\ldots524$. Khi $h=799$, bộ đếm ngang trở về 0, đồng thời tăng bộ đếm dọc; sau dòng 524, cả hai bắt đầu khung tiếp theo. HSYNC thấp tại $656\leq h<752$; VSYNC thấp tại $490\leq v<492$. Điều kiện \code{video_on} bằng 1 khi $h<640$ và $v<480$.
+
+\subsection{Biểu diễn màu và dựng hình trực tiếp}
+Mỗi kênh R, G, B có 4 bit, tạo tổng cộng $2^{12}=4096$ tổ hợp màu. Module Pmod VGA thực hiện chuyển các mức logic ở đầu ra FPGA thành tín hiệu màu analog phù hợp với cổng VGA. Các tín hiệu HSYNC/VSYNC đi cùng màu để màn hình xác định vị trí quét.
+
+Giao diện không dùng framebuffer mà tính màu trực tiếp từ tọa độ $(x,y)$, vị trí con trỏ và các bit trạng thái. Ví dụ, một bộ đệm đầy đủ 640x480 với 12 bit/pixel sẽ cần $640\times480\times12=3\,686\,400$ bit lưu trữ cho một khung. Dựng hình theo phép so sánh tọa độ không cần lưu toàn bộ khung hình, đổi lại khối tổ hợp phải tính được màu kịp thời theo nhịp điểm ảnh. Đây là lựa chọn hợp lý cho giao diện ít hình dạng và màu sắc như đề tài này.
+

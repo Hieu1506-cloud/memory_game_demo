@@ -1,0 +1,121 @@
+\section{Giới thiệu phần cứng và sơ đồ nguyên lý}
+\subsection{Kit FPGA Digilent Arty A7-35T}
+Arty A7-35T là kit phát triển sử dụng FPGA thuộc họ Artix-7 của Xilinx. Kit cung cấp xung nhịp 100 MHz tại chân E3, các nút nhấn, công tắc gạt, LED và đầu nối Pmod để mở rộng ngoại vi \cite{arty}. Trong đề tài này, kit đảm nhiệm toàn bộ logic trò chơi cũng như phát tín hiệu đồng bộ và dữ liệu màu. Máy tính chỉ được sử dụng để soạn mã nguồn, tổng hợp thiết kế và nạp bitstream qua giao tiếp USB-JTAG; sau khi nạp, trò chơi chạy độc lập trên FPGA.
+
+Các thiết bị sẵn có trên kit được tận dụng như sau:
+\begin{itemize}
+\item BTN0, BTN1, BTN2 lần lượt di chuyển trái, phải, xuống. BTN3 dùng để chọn thẻ.
+\item SW0 dùng để đặt lại hệ thống. Trạng thái reset mức cao, cần gạt về 0 khi bắt đầu chơi.
+\item Bốn LED đơn (LD4--LD7 trên board, tương ứng \code{led[0]}--\code{led[3]} trong thiết kế) hiển thị số cặp tìm được theo dạng nhị phân.
+\item Hai cổng Pmod JB và JC mang tín hiệu màu và tín hiệu đồng bộ tới Pmod VGA.
+\end{itemize}
+
+\subsection{Module Digilent Pmod VGA}
+Kit Arty A7-35T không có đầu nối VGA tích hợp. Vì vậy, em sử dụng module Pmod VGA để chuyển tín hiệu số do FPGA phát ra thành tín hiệu tương thích với màn hình VGA. Module gồm hai đầu Pmod 12 chân (J1, J2) và một đầu nối VGA D-sub 15 chân. Ba kênh màu nhận 4 bit/kênh, tạo 16 mức cường độ cho từng màu, tương đương 4096 tổ hợp RGB. Hai tín hiệu HSYNC và VSYNC làm nhiệm vụ đồng bộ quá trình quét màn hình.
+
+Theo tài liệu của Digilent \cite{pmod,pmodsch}, các tín hiệu màu số được đưa qua bộ đệm tốc độ cao và mạng điện trở R--2R, tạo mức điện áp analog tương ứng với giá trị 4 bit. Khi làm việc với tải kết thúc 75 $\Omega$ của màn hình, dải điện áp video danh định nằm trong khoảng 0 đến 0,7 V. Mạng chuyển đổi này được lắp sẵn trên Pmod VGA; FPGA không trực tiếp tạo mức analog bằng GPIO. Các tín hiệu đồng bộ đi qua bộ đệm đến đầu VGA.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Latex,font=\small,
+ block/.style={draw,rounded corners=2pt,align=center,minimum height=1cm,fill=blue!5},
+ node distance=7mm]
+\node[block,minimum width=2.5cm,minimum height=3.9cm] (fpga) at (0,0) {Arty A7-35T\\FPGA\\LVCMOS33};
+\node[block,minimum width=2.1cm] (buf) at (4.3,1.25) {Bộ đệm\\RGB};
+\node[block,minimum width=2.1cm] (dac) at (7.0,1.25) {3 DAC\\R--2R, 4 bit};
+\node[block,minimum width=2.1cm] (syn) at (5.65,-0.3) {Đường đồng bộ\\HS, VS};
+\node[block,minimum width=2.25cm,minimum height=3.5cm] (vga) at (11.5,0.45) {D-sub 15 chân\\VGA\\màn hình};
+\draw[->,thick] (fpga.east |- buf.west)--node[above,align=center]{R, G, B\\12 bit}(buf.west);
+\draw[->,thick] (buf)--(dac);
+\draw[->,thick] (dac.east)--node[above,font=\scriptsize]{RGB analog}(vga.west |- dac.east);
+\draw[->,thick] (fpga.east |- syn.west)--node[above]{HS, VS}(syn.west);
+\draw[->,thick] (syn.east)--(vga.west |- syn.east);
+\node[draw,rounded corners,inner sep=6pt,fit=(buf)(dac)(syn),label=below:{Pmod VGA}] (pmod) {};
+\coordinate (supply) at (0,-1.65);
+\draw[thick] (fpga.east |- supply) -- node[below=3pt,font=\scriptsize]{3,3 V và GND} (pmod.south west |- supply) |- (pmod.south west);
+\end{tikzpicture}
+\caption{Sơ đồ nguyên lý chuyển đổi tín hiệu từ FPGA sang VGA (mô hình chức năng)}
+\label{fig:pmprinciple}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Latex,font=\small,x=1cm,y=0.73cm]
+% Horizontal ladder uses discrete IEC resistor rectangles.
+\foreach \x/\bit in {1/3,3.3/2,5.6/1,7.9/0}{
+ \node[above] at (\x,2.75){VGA\_R\bit};
+ \draw (\x,2.65)--(\x,2.16);
+ \draw[fill=white] (\x-0.11,1.38) rectangle (\x+0.11,2.16);
+ \node[right,font=\scriptsize] at (\x+0.14,1.77){536 $\Omega$};
+ \draw (\x,1.38)--(\x,0.9);
+ \fill (\x,0.9) circle (1.35pt);
+}
+\foreach \a/\b in {1/3.3,3.3/5.6,5.6/7.9}{
+ \pgfmathsetmacro{\mid}{(\a+\b)/2}
+ \draw (\a,0.9)--(\mid-0.39,0.9);
+ \draw[fill=white] (\mid-0.39,0.78) rectangle (\mid+0.39,1.02);
+ \draw (\mid+0.39,0.9)--(\b,0.9);
+ \node[below,font=\scriptsize] at (\mid,0.7){270 $\Omega$};
+}
+\draw (7.9,0.9)--(9.12,0.9);
+\draw[fill=white] (9.12,0.78) rectangle (9.9,1.02);
+\node[below,font=\scriptsize] at (9.51,0.7){536 $\Omega$};
+\draw (9.9,0.9)--(10.35,0.9)--(10.35,-0.3);
+\node[below] at (10.35,-0.3){GND};
+\draw (1,0.9)--(-0.2,0.9)--(-0.2,0.1);
+\fill (-0.2,0.9) circle (1.4pt);
+\draw (-0.2,0.9)--(-0.8,0.9) node[left,align=right]{RED\\(VGA chân 1)};
+\draw[dashed,fill=white] (-0.31,-0.65) rectangle (-0.09,0.1);
+\node[right,font=\scriptsize] at (0,-0.28){75 $\Omega$ (màn hình)};
+\draw (-0.2,-0.65)--(-0.2,-0.88) node[below]{GND};
+\node[font=\scriptsize] at (5.1,3.85){Các tín hiệu 4 bit sau bộ đệm};
+\end{tikzpicture}
+\caption{Sơ đồ nguyên lý DAC kênh đỏ của Pmod VGA, vẽ lại theo sơ đồ Rev. C.0 \cite{pmodsch}}
+\label{fig:ladder}
+\end{figure}
+Hai kênh xanh lục và xanh lam dùng mạng điện trở tương tự. RED, GREEN, BLUE lần lượt nối chân 1, 2, 3 của đầu VGA; HSYNC và VSYNC nối chân 13, 14 qua điện trở nối tiếp 100 $\Omega$.
+
+\subsection{Sơ đồ kết nối giữa Arty A7-35T và Pmod VGA}
+Pmod VGA được cắm vào đồng thời hai cổng JB và JC. Cổng J1 của module mang kênh đỏ và xanh lam, còn cổng J2 mang kênh xanh lục và hai tín hiệu đồng bộ. Nguồn module lấy từ chân 3,3 V và GND của kit. Cần tắt nguồn trước khi cắm module và kiểm tra đúng chiều J1/J2; không đưa 5 V vào chân tín hiệu FPGA.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Latex,font=\small,y=0.78cm,
+ port/.style={draw,minimum width=2.55cm,minimum height=0.8cm,align=center,fill=blue!5},
+ pmb/.style={draw,minimum width=2.55cm,minimum height=0.8cm,align=center,fill=green!5}]
+\node[port] (jb) at (0,1.4){JB\ (Arty)};
+\node[port] (jc) at (0,-1.0){JC\ (Arty)};
+\node[pmb] (j1) at (6.0,1.4){J1\ Pmod VGA};
+\node[pmb] (j2) at (6.0,-1.0){J2\ Pmod VGA};
+\draw[->,thick] (jb.east) -- node[above,align=center]{R[3:0], B[3:0]} (j1.west);
+\draw[->,thick] (jc.east) -- node[above,align=center]{G[3:0], HS, VS} (j2.west);
+\draw[thick] ([yshift=-3mm]jb.east)--node[below]{3,3 V / GND}([yshift=-3mm]j1.west);
+\draw[thick] ([yshift=-3mm]jc.east)--node[below]{3,3 V / GND}([yshift=-3mm]j2.west);
+\node[draw,rounded corners,fit=(jb)(jc),inner sep=6pt,label=above:{Arty A7-35T}] (ar) {};
+\node[draw,rounded corners,fit=(j1)(j2),inner sep=6pt,label=above:{Module VGA}] (pm) {};
+\node[draw,rounded corners,align=center,minimum width=2.35cm,minimum height=1.2cm] (mon) at (10.9,0.2){Màn hình\\VGA};
+\draw[->,thick] (pm.east)--node[above,font=\scriptsize]{Cáp VGA}(mon.west);
+\end{tikzpicture}
+\caption{Sơ đồ kết nối phần cứng sử dụng hai cổng JB và JC}
+\label{fig:connection}
+\end{figure}
+
+\begin{table}[H]
+\small
+\centering
+\caption{Ánh xạ chân tín hiệu tại đầu Pmod VGA}
+\begin{tabularx}{\textwidth}{P{2cm}P{2.8cm}Y}
+\toprule
+\textbf{Đầu nối}&\textbf{Chân Pmod}&\textbf{Tín hiệu}\\\midrule
+J1 (JB)&1--4 & R0, R1, R2, R3\\
+&7--10 & B0, B1, B2, B3\\
+J2 (JC)&1--4 & G0, G1, G2, G3\\
+&7, 8 & HSYNC, VSYNC\\
+&9, 10 & Không sử dụng (NC)\\
+J1 và J2 &5, 11 & GND\\
+&6, 12 & VCC 3,3 V\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\noindent Các chân FPGA tương ứng được liệt kê trong Chương IV theo tệp XDC.
+
