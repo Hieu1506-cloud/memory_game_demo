@@ -6,7 +6,7 @@ Trò chơi lật thẻ 4 × 4 được thiết kế bằng VHDL trên FPGA Arty 
 
 ## Video demo
 
-[Xem video trên kit FPGA (V1)](https://drive.google.com/drive/folders/1R8AYI2vHzU9K3HLpTWFF1RFHm18QRNbg?usp=drive_link)
+[video kết quả](https://drive.google.com/drive/folders/1R8AYI2vHzU9K3HLpTWFF1RFHm18QRNbg?usp=drive_link)
 
 ## Chức năng
 
