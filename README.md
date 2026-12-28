@@ -1,8 +1,6 @@
 # Đề tài 37: VGA Memory Game (lật thẻ) trên FPGA Arty A7-35T
 
-## Video demo phiên bản V1
-
-[Video demo Memory Game ](https://drive.google.com/drive/folders/1R8AYI2vHzU9K3HLpTWFF1RFHm18QRNbg?usp=drive_link)
+[Video demo kết quả ](https://drive.google.com/drive/folders/1R8AYI2vHzU9K3HLpTWFF1RFHm18QRNbg?usp=drive_link)
 
 ## Chức năng
 
