@@ -1,0 +1,7 @@
+\section{Kết luận}
+Đề tài đã thiết kế và triển khai trò chơi lật thẻ Memory Game bằng VHDL trên kit Arty A7-35T. Bàn chơi gồm 16 thẻ được hiển thị trên màn hình thông qua module Pmod VGA. Người chơi có thể di chuyển con trỏ và chọn các thẻ bằng bốn nút nhấn trên kit.
+
+Hệ thống sử dụng máy trạng thái hữu hạn để xử lý thao tác lật thẻ, khối chống dội để tiếp nhận tín hiệu từ nút nhấn và bộ điều khiển VGA để hiển thị hình ảnh. Kết quả mô phỏng hai trường hợp ghép thẻ và thử nghiệm trên kit cho thấy hệ thống hiển thị đúng các trạng thái chơi, từ khi khởi tạo đến khi ghép đủ tám cặp và báo chiến thắng.
+
+\section{Hướng phát triển}
+Thiết kế sử dụng thuật toán xáo trộn thẻ khi bắt đầu ván mới. Kết quả kiểm tra thuật toán bằng Python cho thấy số lượng cặp thẻ được bảo toàn và bố trí thay đổi giữa các ván liên tiếp. Dạng sóng mô phỏng trên Vivado đã thể hiện quá trình xáo trộn và lật thẻ sau reset. Hướng phát triển tiếp theo là kiểm thử toàn bộ ván chơi trên Vivado, thử chức năng xáo trộn trên kit Arty A7-35T, bổ sung bộ đếm thời gian, số lượt lật thẻ và cải tiến giao diện.

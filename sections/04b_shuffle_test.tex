@@ -1,0 +1,51 @@
+\clearpage
+\section{Kiểm tra thuật toán xáo trộn}
+Mô hình Python sử dụng cùng trạng thái khởi tạo, phép dịch LFSR và quy tắc đổi vị trí thẻ với mã RTL. Quá trình kiểm tra thực hiện trên toàn bộ 65\,535 trạng thái khác 0 của LFSR; đối chiếu số lượng từng ID và sự khác biệt giữa hai bố trí liên tiếp.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/shuffle_model_two_games.png}
+\caption{Kết quả bố trí thẻ của hai ván từ mô hình kiểm tra Python}
+\label{fig:shuffle_games}
+\end{figure}
+
+Tại Hình \ref{fig:shuffle_games}, ván thứ nhất lấy trạng thái LFSR \code{ACE1} và ván thứ hai lấy trạng thái \code{0B6E}. Giá trị ID được hiển thị để đối chiếu vị trí từng thẻ. Hai bố trí đều chứa đủ hai thẻ của mỗi ID từ 0 đến 7; ví dụ, thẻ số 0 chuyển từ các ô 0 và 4 sang các ô 5 và 12. Trong trò chơi, toàn bộ thẻ bắt đầu ở trạng thái úp.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả kiểm tra mô hình xáo trộn}
+\label{tab:shuffle_model}
+\begin{tabularx}{\textwidth}{Y P{5cm}}
+\toprule
+\textbf{Tiêu chí kiểm tra} & \textbf{Kết quả}\\\midrule
+Chu kỳ LFSR 16 bit, không có trạng thái 0 & 65\,535 trạng thái\\
+Số trạng thái khởi tạo được kiểm tra & 65\,535\\
+Mỗi ID xuất hiện đúng hai lần & Đạt\\
+Bố trí liên tiếp khác nhau & Đạt\\
+Số chu kỳ xáo trộn lớn nhất trong mô hình & 120 (kể cả bước kiểm tra)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Testbench được cập nhật theo mảng \code{card_layout}, kiểm tra ghép sai, ghép đúng, đủ tám cặp và các lần reset liên tiếp. Kết quả mô phỏng RTL trên Vivado được trình bày ở mục tiếp theo. Kết quả ở Bảng \ref{tab:shuffle_model} thuộc phạm vi kiểm tra thuật toán bằng phần mềm.
+
+\clearpage
+\section{Mô phỏng chức năng xáo trộn trên Vivado}
+
+Testbench được chạy trên Vivado 2022.2 với clock 100 MHz. Ngoài các tín hiệu điều khiển trò chơi, hai tín hiệu \code{layout} và \code{ready} được đưa vào cửa sổ Waveform để theo dõi quá trình sắp xếp thẻ và thời điểm bàn chơi sẵn sàng.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/waveform_shuffle.png}
+\caption{Dạng sóng khởi tạo, xáo trộn và chọn thẻ của Memory Game}
+\label{fig:tb_waveform_v2}
+\end{figure}
+
+\begin{itemize}
+\item Từ 0 đến khoảng 70 ns, \code{rst=1}, các mặt nạ \code{opened}, \code{matched} và số cặp đúng đều bằng 0.
+\item Sau khi nhả reset, mảng \code{layout[0:15]} thay đổi qua các chu kỳ hoán đổi. Xung chọn thẻ trong thời gian xáo trộn không làm thay đổi mặt nạ thẻ mở.
+\item Khoảng 465 ns, \code{ready} chuyển lên 1, báo quá trình xáo trộn hoàn tất. Bố trí thẻ ổn định trong giai đoạn tiếp theo.
+\item Khi chọn ô 0 rồi di chuyển sang ô 1 và chọn tiếp, \code{opened} lần lượt nhận giá trị \code{0001} và \code{0003}. Tại thời điểm cuối hình, \code{matched=0000}, \code{pairs=0} và \code{won=0}.
+\end{itemize}
+
+Hình \ref{fig:tb_waveform_v2} thể hiện quá trình khởi tạo ván chơi và lật hai thẻ đầu tiên. Các bài kiểm tra tiếp theo của Testbench gồm ghép sai, ghép đủ tám cặp và reset ván mới. Tín hiệu \code{done} lên 1 khi toàn bộ các phép kiểm tra hoàn tất.
