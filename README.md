@@ -4,8 +4,6 @@
 
 [Video demo Memory Game ](https://drive.google.com/drive/folders/1R8AYI2vHzU9K3HLpTWFF1RFHm18QRNbg?usp=drive_link)
 
-Video demo ghi lại phiên bản **V1** trên kit (bố trí thẻ cố định). Phiên bản **V2 Shuffle** bổ sung chức năng xáo trộn thẻ và đã chạy Behavioral Simulation trên Vivado 2022.2 đến bước khởi tạo ván chơi và lật hai thẻ. Cần xác nhận các kiểm thử còn lại và thử nghiệm V2 trên kit.
-
 ## Chức năng
 
 - Bàn chơi 4 × 4 gồm 16 thẻ, 8 cặp ID từ 0 đến 7.
