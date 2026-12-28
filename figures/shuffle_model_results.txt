@@ -1,6 +1,0 @@
-PASS: full LFSR period = 65535 nonzero states
-PASS: checked shuffle from all 65535 starting states
-PASS: 8 pairs preserved, consecutive layout check passed
-Unique layouts from initial deck: 62791
-Maximum model cycles including SHUFFLE_CHECK: 120
-NOTE: algorithm model only; Vivado RTL/synthesis/hardware must be checked separately.
