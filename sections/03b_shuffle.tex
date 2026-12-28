@@ -1,0 +1,23 @@
+\clearpage
+\section{Thiết kế chức năng xáo trộn thẻ (V2)}
+
+\subsection{Bộ sinh số giả ngẫu nhiên LFSR}
+Để thay đổi cách sắp xếp thẻ khi bắt đầu ván mới, phiên bản V2 sử dụng thanh ghi dịch hồi tiếp tuyến tính (LFSR) 16 bit với trạng thái khởi tạo khác 0. Tín hiệu hồi tiếp được tạo từ các bit 15, 13, 12 và 10 thông qua phép XOR. Thanh ghi dịch ở mỗi cạnh lên clock 100 MHz và tiếp tục hoạt động trong thời gian SW0 ở mức cao. Thời điểm người chơi nhả SW0 quyết định trạng thái LFSR tại lúc bắt đầu xáo trộn.
+
+\subsection{Thuật toán hoán đổi vị trí thẻ}
+Dữ liệu ban đầu chứa hai phần tử cho mỗi ID từ 0 đến 7. Trạng thái \code{SHUFFLE} thực hiện thuật toán Fisher--Yates với chỉ số $i$ giảm từ 15 đến 1. Tại mỗi bước, bốn bit thấp của LFSR tạo chỉ số $j$. Khi $j\leq i$, hai phần tử tại $i$ và $j$ được hoán đổi; nếu $j>i$, bộ điều khiển lấy mẫu ở chu kỳ tiếp theo. Phương pháp hoán đổi bảo toàn 16 thẻ và số lượng từng ID mà không cần mạch chia dư với số chia thay đổi.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Latex,font=\small,b/.style={draw,rounded corners=2pt,fill=blue!5,align=center,minimum height=1.2cm}]
+\node[b,minimum width=3.0cm] (lfsr) {LFSR 16 bit\\Sinh chỉ số $j$};
+\node[b,minimum width=4.5cm,right=1.1cm of lfsr] (shuffle) {memory\_game\\SHUFFLE, SHUFFLE\_CHECK};
+\node[b,minimum width=3.0cm,right=1.1cm of shuffle] (draw) {game\_renderer\\Tạo RGB};
+\draw[->,thick] (lfsr)--(shuffle);
+\draw[->,thick] (shuffle)--node[above,yshift=14pt,font=\scriptsize]{card\_layout}(draw);
+\end{tikzpicture}
+\caption{Luồng dữ liệu thẻ trong phiên bản V2}
+\label{fig:shuffle_block}
+\end{figure}
+
+Sau lần hoán đổi cuối, trạng thái \code{SHUFFLE_CHECK} so sánh mảng mới với mảng của ván trước. Nếu hai mảng trùng nhau, bộ điều khiển xoay mảng một vị trí. Khi vào \code{WAIT_FIRST}, con trỏ ở ô 0, mặt nạ ghép và số cặp đúng bằng 0. Cổng \code{card_layout} chuyển mảng thẻ sang khối dựng hình để bộ so sánh ID và VGA dùng cùng dữ liệu. Trong quá trình xáo trộn, các thao tác nút nhấn không được xử lý. Trạng thái \code{WON} tiếp tục giữ màn hình chiến thắng đến khi reset bằng SW0.

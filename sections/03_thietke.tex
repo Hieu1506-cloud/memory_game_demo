@@ -1,0 +1,246 @@
+\section{Sơ đồ khối và phân chia các module RTL}
+Các khối và dữ liệu ở phần này thuộc phiên bản V1 đã triển khai trên kit. Thiết kế bổ sung bộ xáo trộn của phiên bản V2 được trình bày ở cuối chương.
+Thiết kế được chia thành sáu tệp VHDL. Khối \code{top} kết nối các module con, đồng bộ tín hiệu reset, đưa dữ liệu trạng thái đến khối hiển thị và gán số cặp tìm được vào LED. Hình \ref{fig:block} trình bày luồng tín hiệu chính của hệ thống.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Latex,font=\small,
+ b/.style={draw,rounded corners=2pt,align=center,minimum height=1.05cm,fill=blue!5},
+ ext/.style={draw,align=center,minimum height=0.85cm,fill=gray!9}]
+\node[ext,minimum width=1.9cm] (btn) at (0,2.7){BTN[3:0]};
+\node[b,minimum width=3.3cm] (deb) at (3.4,2.7){button\_debounce\\Đồng bộ + lọc dội};
+\node[b,minimum width=3.0cm] (game) at (8.0,2.7){memory\_game\\FSM, thẻ, điểm};
+\node[ext,minimum width=2.1cm] (led) at (12.1,2.7){LED[3:0]};
+\node[b,minimum width=3.0cm] (pkg) at (3.4,0.0){memory\_pkg\\CARD\_MAP};
+\node[b,minimum width=3.0cm] (draw) at (8.0,0.0){game\_renderer\\Tạo RGB};
+\node[b,minimum width=3.0cm] (vga) at (3.4,-2.05){vga\_controller\\Tọa độ và sync};
+\node[ext,minimum width=2.1cm] (pmod) at (12.1,0.0){Pmod VGA};
+\draw[->,thick] (btn)--(deb);
+\draw[->,thick] (deb)--node[above,font=\scriptsize]{pulse[3:0]}(game);
+\draw[->,dashed] (pkg.north east)--(game.south west);
+\draw[->,dashed] (pkg)--(draw);
+\draw[->,thick] (game)--node[right,align=left,font=\scriptsize]{cursor, open, matched,\\pairs, win}(draw);
+\draw[->,thick] (game)--node[above,font=\scriptsize]{pairs}(led);
+\draw[->,thick] (vga.east)-- ++(3.0,0) --node[right,font=\scriptsize]{x, y, video\_on}(draw.south);
+\draw[->,thick] (draw)--node[above]{RGB}(pmod);
+\draw[->,thick] (vga.south east)-- ++(0,-0.55) -- node[below,font=\scriptsize]{HSYNC, VSYNC} (12.1,-3.13) -- (pmod.south);
+\node[align=center,font=\footnotesize] at (6.3,-3.85){Clock 100 MHz và reset đồng bộ dùng chung cho các khối tuần tự.};
+\end{tikzpicture}
+\caption{Sơ đồ khối tổng thể của hệ thống Memory Game}
+\label{fig:block}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Các tệp mã nguồn thiết kế}
+\begin{tabularx}{\textwidth}{P{4.4cm}Y}
+\toprule
+\textbf{Tệp mã nguồn}&\textbf{Chức năng}\\\midrule
+\code{memory_pkg.vhd}& Định nghĩa kiểu dữ liệu và mảng 16 thẻ.\\
+\code{button_debounce.vhd}& Đồng bộ bốn nút, chống dội và tạo xung nhấn.\\
+\code{memory_game.vhd}& Xử lý luật chơi, con trỏ, mặt nạ thẻ và số cặp tìm được.\\
+\code{vga_controller.vhd}& Sinh tọa độ quét, tín hiệu HSYNC, VSYNC và \code{video_on}.\\
+\code{game_renderer.vhd}& Vẽ thẻ, chữ số, con trỏ và thanh tiến độ.\\
+\code{top.vhd}& Tích hợp các khối, kết nối chân vật lý và LED.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Sự phân chia module cho phép kiểm thử riêng logic trò chơi mà không cần mô phỏng toàn bộ quá trình quét VGA. Khối vẽ chỉ đọc dữ liệu trạng thái; nó không trực tiếp đổi số cặp hoặc xử lý phím. Điều này giúp tránh phụ thuộc giữa tốc độ quét màn hình và thao tác của người chơi.
+
+\section{Thiết kế bộ dữ liệu thẻ và khối điều khiển}
+\subsection{Bố trí các thẻ}
+Package \code{memory_pkg} định nghĩa mảng \code{CARD_MAP} gồm 16 phần tử, mỗi phần tử thuộc miền 0--7. Bố trí dưới đây được lấy trực tiếp từ mã nguồn, sử dụng nhất quán trong khối điều khiển lẫn khối hiển thị.
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,x=1.8cm,y=1.05cm]
+\foreach \r in {0,1,2,3}{
+  \foreach \c in {0,1,2,3}{
+   \pgfmathtruncatemacro{\idx}{4*\r+\c}
+   \pgfmathtruncatemacro{\id}{ifthenelse(\r<2,4*\r+\c,ifthenelse(\r==2,3-\c,7-\c))}
+   \draw[fill=blue!5,draw=blue!40!black,rounded corners=1pt] (\c,-\r) rectangle ++(0.9,-0.85);
+   \node[font=\scriptsize,anchor=north west,text=gray!90!black] at (\c+0.03,-\r-0.03){i=\idx};
+   \node[font=\Large\bfseries] at (\c+0.45,-\r-0.53){\id};
+  }
+}
+\end{tikzpicture}
+\caption{Bố trí chỉ số và ID của 16 thẻ trong CARD\_MAP}
+\label{fig:map}
+\end{figure}
+Ví dụ thẻ số 0 nằm tại hai vị trí chỉ số 0 và 11; thẻ số 3 nằm tại vị trí 3 và 8. Khi người chơi đã biết một vị trí, họ cần nhớ vị trí còn lại của thẻ có cùng ID để ghép cặp. Ở phiên bản V1, mảng cố định nên ván chơi mới giữ nguyên cách bố trí. Phiên bản V2 thay đổi vị trí thẻ bằng bộ xáo trộn.
+
+\subsection{Di chuyển con trỏ và lật thẻ}
+Trong \code{WAIT_FIRST} hoặc \code{WAIT_SECOND}, vị trí con trỏ được cập nhật theo nút nhấn. Quy tắc quay vòng bảo đảm chỉ số luôn thuộc 0--15 (ví dụ đang ở ô 0, nhấn trái sẽ tới ô 3).
+\begin{table}[H]
+\centering
+\caption{Quy tắc xử lý bốn nút nhấn}
+\begin{tabularx}{\textwidth}{P{1.4cm}P{2.3cm}Y}
+\toprule
+\textbf{Nút}&\textbf{Chức năng}&\textbf{Quy tắc cập nhật}\\\midrule
+BTN0 & Trái & Nếu $i\bmod4=0$: $i\leftarrow i+3$; ngược lại $i\leftarrow i-1$.\\
+BTN1 & Phải & Nếu $i\bmod4=3$: $i\leftarrow i-3$; ngược lại $i\leftarrow i+1$.\\
+BTN2 & Xuống & Nếu $i\geq12$: $i\leftarrow i-12$; ngược lại $i\leftarrow i+4$.\\
+BTN3 & Chọn & Chỉ nhận thẻ chưa ghép; thẻ thứ hai phải khác thẻ thứ nhất.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Nếu có nhiều xung di chuyển cùng lúc, mã nguồn ưu tiên trái, sau đó phải và cuối cùng là xuống bằng chuỗi \code{if...elsif}. Việc chọn thẻ dùng vị trí con trỏ trước cạnh clock hiện tại; vì thế nên thao tác từng nút một.
+
+\subsection{Sơ đồ máy trạng thái FSM}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Latex,font=\small,
+ st/.style={draw,rounded corners=2pt,minimum width=3.8cm,minimum height=1.22cm,align=center,fill=blue!6}]
+\node[st] (f) at (0,3.55){WAIT\_FIRST\\Chờ thẻ thứ nhất};
+\node[st] (s) at (7.3,3.55){WAIT\_SECOND\\Chờ thẻ thứ hai};
+\node[st] (p) at (7.3,0){SHOW\_PAIR\\Giữ hai thẻ mở};
+\node[st,fill=green!10] (w) at (0,0){WON\\Kết thúc ván};
+\draw[->,thick] (f)--node[above,align=center]{BTN3, thẻ\\chưa ghép}(s);
+\draw[->,thick] (s)--node[right,align=left]{BTN3, khác thẻ 1,\\chưa ghép}(p);
+\draw[->,thick] (p)--node[above,align=center]{Hết thời gian,\\trùng ID và đủ 8 cặp}(w);
+\draw[->,thick] (p.north west) -- node[above,sloped,align=center]{Hết thời gian: sai cặp\\hoặc đúng nhưng chưa đủ 8}(f.south east);
+\draw[->,dashed,thick] (w)--node[left]{Reset}(f);
+\draw[<-] (f.north)--++(0,0.65) node[above]{Khởi tạo / reset từ mọi trạng thái};
+\end{tikzpicture}
+\caption{Sơ đồ trạng thái của khối memory\_game}
+\label{fig:fsm}
+\end{figure}
+Tại trạng thái \code{WAIT_FIRST}, nếu nhấn BTN3 trên một ô hợp lệ, chỉ số ô được lưu vào \code{first_card} và FSM chuyển sang \code{WAIT_SECOND}. Trong trạng thái này, thẻ thứ nhất vẫn mở. Nếu chọn lại thẻ đó hoặc chọn thẻ đã ghép, FSM không chuyển trạng thái.
+
+Khi chọn được thẻ thứ hai hợp lệ, khối lưu \code{second_card}, đặt bộ đếm chờ về 0 và vào \code{SHOW_PAIR}. Trong trạng thái này, người chơi không thể thay đổi con trỏ hay chọn thêm thẻ. Khi bộ đếm chờ đạt giá trị cuối, hai ID được so sánh; nếu giống nhau thì cập nhật hai bit ghép và số cặp. Nếu điểm trước khi tăng bằng 7, FSM chuyển \code{WON}.
+
+\subsection{Thời gian giữ thẻ và điều kiện thắng}
+Với clock 100 MHz và \code{HOLD_CYCLES = 100000000}, bộ đếm từ 0 đến 99\,999\,999 tạo thời gian:
+\begin{equation}
+T_{\mathrm{hold}}=\frac{100\,000\,000}{100\,000\,000}=1~\text{s}.
+\end{equation}
+Khoảng thời gian này được áp dụng cho cả cặp đúng lẫn cặp sai. Đây là thời gian đủ để người chơi quan sát hai giá trị trước khi hệ thống đánh giá. Bộ đếm cần biểu diễn ít nhất $\lceil\log_2(100\,000\,000)\rceil=27$ bit thông tin.
+
+Mặt nạ hiển thị được tạo tổ hợp từ \code{matched}. Khi chờ thẻ thứ hai hoặc giữ hai thẻ, mặt nạ mở có thêm bit thẻ thứ nhất; khi giữ cặp, có thêm bit thẻ thứ hai. Do vậy thẻ được ghép chính xác luôn mở, trong khi cặp sai tự trở về trạng thái úp khi FSM quay lại \code{WAIT_FIRST}.
+
+\begin{table}[H]
+\centering
+\caption{Lựa chọn thẻ hiển thị theo trạng thái FSM}
+\begin{tabularx}{\textwidth}{P{3.4cm}Y P{3cm}}
+\toprule
+\textbf{Trạng thái}&\textbf{Mặt nạ mở thẻ}&\textbf{Nhận thao tác}\\\midrule
+WAIT\_FIRST & Các thẻ đã ghép & Có\\
+WAIT\_SECOND & Các thẻ đã ghép + thẻ thứ nhất & Có\\
+SHOW\_PAIR & Các thẻ đã ghép + hai thẻ đang chọn & Không\\
+WON & Toàn bộ 16 thẻ đã ghép & Không\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Thiết kế khối xử lý nút nhấn và reset}
+Mỗi nút sử dụng riêng một bộ đếm ổn định. Trong mỗi cạnh lên của clock, \code{sync1} lấy mẫu đầu vào thô và \code{sync2} lấy mẫu \code{sync1}. Sau đó mức \code{sync2(i)} được so sánh với mức đã xác nhận \code{stable(i)}. Nếu hai mức bằng nhau, bộ đếm trở về 0; nếu khác thì tiếp tục đếm. Khi đạt ngưỡng, mức ổn định được cập nhật. Xung nhấn chỉ được tạo khi mức mới bằng 1.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,>=Latex,b/.style={draw,align=center,minimum height=1.15cm,fill=blue!5}]
+\node at (-0.2,0){BTN};
+\node[b,minimum width=1.7cm] (ff1) at (1.5,0){FF1\\sync1};
+\node[b,minimum width=1.7cm] (ff2) at (3.75,0){FF2\\sync2};
+\node[b,minimum width=3.2cm] (count) at (6.6,0){Bộ đếm ổn định\\1\,000\,000 chu kỳ};
+\node[b,minimum width=2.65cm] (edge) at (10.15,0){Cập nhật stable\\Tạo xung nhấn};
+\draw[->] (0.3,0)--(ff1);
+\draw[->] (ff1)--(ff2);
+\draw[->] (ff2)--(count);
+\draw[->] (count)--(edge);
+\draw[->] (edge.east)--++(0.85,0) node[above,font=\scriptsize]{pulse};
+\draw[->,dashed] (edge.south)--++(0,-0.55)-| node[pos=0.3,below]{stable}(count.south);
+\end{tikzpicture}
+\caption{Cấu trúc lọc dội và phát xung cho một nút nhấn}
+\end{figure}
+Reset từ SW0 được đồng bộ hai tầng tại \code{top.vhd}. Khi tín hiệu \code{rst} ở mức 1, khối nút nhấn, VGA và trò chơi lần lượt quay về trạng thái khởi tạo ở các cạnh lên clock. Mạch không sử dụng nút reset riêng của kit làm đầu vào.
+
+\section{Thiết kế bộ điều khiển VGA}
+Khối \code{vga_controller} tạo tọa độ toàn bộ vùng quét 800x525, phát tín hiệu đồng bộ mức thấp và xác định vùng hữu hiệu. Cổng \code{pixel_x} và \code{pixel_y} nối trực tiếp đến bộ dựng hình. Vùng trống được phân biệt bởi \code{video_on} để gán RGB đen.
+
+Bộ đếm \code{div4} tăng tại mọi cạnh lên clock. Khi giá trị trước cạnh lên bằng 3, tọa độ ngang thay đổi; nếu đã đến cuối dòng thì tăng tọa độ dọc. Bộ đếm dọc trở về 0 khi hoàn thành dòng 524. Hai bộ đếm tọa độ cần lần lượt tối thiểu 10 bit thông tin do $2^9<800,525\leq2^{10}$. Không sử dụng Clocking Wizard trong phiên bản này.
+
+\section{Thiết kế khối dựng hình game\_renderer}
+\subsection{Bố trí các thành phần trên màn hình}
+Mỗi thẻ được vẽ thành hình chữ nhật kích thước 92x90 pixel, khoảng cách giữa hai thẻ theo chiều ngang và dọc cùng bằng 12 pixel. Góc trên trái của bàn chơi đặt tại $(118,45)$, bước cột bằng 104 pixel và bước hàng bằng 102 pixel. Thanh tiến độ có 8 ô nằm ở hàng trên, với tọa độ dọc từ 10 đến 25.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.021cm,y=-0.021cm,font=\small]
+\fill[RGBbg] (0,0) rectangle (640,480);
+\draw[gray!80] (0,0) rectangle (640,480);
+\foreach \j in {0,...,7}{
+\pgfmathtruncatemacro{\xx}{118+51*\j}
+\fill[gray!65] (\xx,10) rectangle ++(46,16);
+}
+\foreach \r in {0,...,3}{\foreach \c in {0,...,3}{
+\pgfmathtruncatemacro{\xx}{118+104*\c}
+\pgfmathtruncatemacro{\yy}{45+102*\r}
+\fill[blue!55!black] (\xx,\yy) rectangle ++(92,90);
+\ifnum\r=0\ifnum\c=0
+\draw[yellow,line width=1.2pt] (\xx,\yy) rectangle ++(92,90);
+\else\draw[blue!35!white,line width=1pt] (\xx,\yy) rectangle ++(92,90);\fi
+\else\draw[blue!35!white,line width=1pt] (\xx,\yy) rectangle ++(92,90);\fi
+\fill[cyan!40] (\xx+37,\yy+35) rectangle ++(18,20);
+}}
+\node[white,anchor=west,font=\scriptsize] at (10,23){Tiến độ};
+\draw[->,white] (70,23)--(116,18);
+\node[white,anchor=west,font=\scriptsize] at (10,63){Con trỏ};
+\draw[->,white] (75,62)--(117,62);
+\draw[<->,white] (118,463)--node[above]{92 px}(210,463);
+\draw[<->,white] (210,463)--(222,463);
+\node[white,font=\scriptsize] at (270,463){khe 12 px};
+\end{tikzpicture}
+\caption{Minh họa cách bố trí bàn chơi và thanh tiến độ}
+\label{fig:layout}
+\end{figure}
+
+Để xác định một điểm ảnh thuộc thẻ nào, bộ dựng hình tính hàng và cột từ vị trí tương đối:
+\begin{align}
+c&=\left\lfloor\frac{x-118}{104}\right\rfloor, \qquad
+r=\left\lfloor\frac{y-45}{102}\right\rfloor,\\
+l_x&=(x-118)\bmod104, \qquad l_y=(y-45)\bmod102.
+\end{align}
+Nếu $l_x<92$ và $l_y<90$ thì điểm ảnh thuộc hình chữ nhật thẻ. Ngược lại, điểm nằm trong khoảng trống giữa các thẻ và giữ màu nền. Chỉ số thẻ được xác định bằng $i=4r+c$.
+
+\subsection{Màu sắc và chữ số}
+Khối dựng hình kiểm tra các điều kiện theo trình tự. Nếu pixel thuộc đường viền 4 pixel thì chọn màu viền trước: màu vàng khi trùng vị trí con trỏ, màu xanh khi đã ghép và viền xanh nhạt ở các trường hợp còn lại. Nếu pixel không thuộc viền, khối kiểm tra \code{open_mask(i)}. Thẻ úp có nền xanh lam đậm và dấu nhỏ ở giữa; thẻ mở có nền ứng với ID và chữ số trắng được tạo bằng các đoạn hình chữ nhật kiểu LED 7 đoạn.
+
+\begin{table}[H]
+\centering
+\caption{Mã màu RGB 12 bit trong khối dựng hình}
+\begin{tabularx}{\textwidth}{P{3.7cm}P{2.5cm}Y}
+\toprule
+\textbf{Thành phần}&\textbf{Mã hex}&\textbf{Ý nghĩa}\\\midrule
+Nền ngoài thẻ & \code{112} & Xanh rất đậm\\
+Thẻ úp & \code{236} & Nền thẻ chưa lật\\
+Dấu giữa thẻ úp & \code{79C} & Hình chữ nhật nhỏ\\
+Viền con trỏ & \code{FF0} & Vàng; ưu tiên cao hơn viền ghép\\
+Viền cặp đã ghép & \code{1F6} & Xanh lục\\
+Viền thường & \code{89B} & Xanh nhạt\\
+Số thẻ & \code{FFF} & Trắng\\
+Tiến độ đạt được & \code{3E7} & Xanh lục\\
+Dải thắng & \code{2F4} & Xanh khi \code{win = 1}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Các thẻ mở được phân biệt bằng cả màu và chữ số từ 0 đến 7. Ví dụ ID 0 mang màu \code{E43}, ID 3 mang màu \code{A5F}. Chữ số được vẽ bằng mẫu 7 đoạn ngay từ tọa độ cục bộ, nên không cần ROM font. Thanh tiến độ so sánh chỉ số đoạn $j$ với \code{pairs_found}: khi $j<P$ đoạn được tô xanh. Khi trạng thái WON được kích hoạt, dải màu xanh tại $30\leq y<38$ được vẽ thêm trên màn hình.
+
+\section{Tích hợp top và các tín hiệu giao tiếp}
+Tệp \code{top.vhd} được chọn làm top trong Design Sources. Các đầu vào gồm clock, nút nhấn và công tắc SW0. Tín hiệu đầu ra gồm 4 bit LED, 12 bit RGB và 2 đường đồng bộ VGA. Khối top đồng bộ reset và kết nối dữ liệu từ engine trò chơi đến renderer. Các khối tuần tự dùng chung clock 100 MHz.
+
+\begin{table}[H]
+\small
+\centering
+\caption{Giao diện mức top của hệ thống}
+\begin{tabularx}{\textwidth}{P{3cm}P{2cm}P{2cm}Y}
+\toprule
+\textbf{Cổng}&\textbf{Hướng}&\textbf{Độ rộng}&\textbf{Vai trò}\\\midrule
+\code{clk100mhz}& In&1&Clock hệ thống\\
+\code{btn}&In&4&Trái, phải, xuống, chọn\\
+\code{sw}&In&1&Reset mức cao\\
+\code{led}&Out&4&Số cặp đã ghép\\
+\code{vga_r/g/b}&Out&4 mỗi kênh&Giá trị màu RGB\\
+\code{vga_hs/vs}&Out&1 mỗi tín hiệu&Đồng bộ ngang/dọc\\
+\bottomrule
+\end{tabularx}
+\end{table}

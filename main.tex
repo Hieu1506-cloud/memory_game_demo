@@ -1,0 +1,228 @@
+% !TeX program = xelatex
+\documentclass[a4paper,12pt]{report}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\IfFontExistsTF{Liberation Serif}{\setmainfont{Liberation Serif}}{\setmainfont{TeX Gyre Termes}}}
+\setmonofont{DejaVu Sans Mono}[Scale=0.86]
+\usepackage[left=3cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{setspace,indentfirst,titlesec,needspace}
+\setstretch{1.10}
+\usepackage{amsmath,amssymb,graphicx,booktabs,array,tabularx,multirow,float,xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{tocloft}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage[unicode,hidelinks]{hyperref}
+\usepackage{url}
+\setlength{\parindent}{1.1cm}
+\setlength{\parskip}{2pt}
+\setlength{\emergencystretch}{3em}
+\setlist{itemsep=2pt,topsep=4pt,leftmargin=1.5em}
+\raggedbottom
+\renewcommand{\contentsname}{MỤC LỤC}
+\renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+\renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}
+\renewcommand{\lstlistingname}{Mã nguồn}
+\renewcommand{\thechapter}{\Roman{chapter}}
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
+\renewcommand{\thefigure}{\arabic{chapter}.\arabic{figure}}
+\renewcommand{\thetable}{\arabic{chapter}.\arabic{table}}
+\renewcommand{\theequation}{\arabic{chapter}.\arabic{equation}}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\renewcommand{\cfttoctitlefont}{\hfill\Large\bfseries}
+\renewcommand{\cftaftertoctitle}{\hfill\mbox{}}
+\renewcommand{\cftloftitlefont}{\hfill\Large\bfseries}
+\renewcommand{\cftafterloftitle}{\hfill\mbox{}}
+\renewcommand{\cftlottitlefont}{\hfill\Large\bfseries}
+\renewcommand{\cftafterlottitle}{\hfill\mbox{}}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{16pt}
+\setlength{\cftbeforeloftitleskip}{0pt}
+\setlength{\cftafterloftitleskip}{16pt}
+\setlength{\cftbeforelottitleskip}{0pt}
+\setlength{\cftafterlottitleskip}{16pt}
+\setlength{\cftchapnumwidth}{2.5em}
+\setlength{\cftsecnumwidth}{2.7em}
+\setlength{\cftsubsecnumwidth}{3.4em}
+\setlength{\cftbeforechapskip}{7pt}
+\setlength{\cftbeforefigskip}{3pt}
+\setlength{\cftbeforetabskip}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\titleformat{\chapter}[display]{\normalfont\Large\bfseries\centering}{CHƯƠNG \thechapter}{10pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{0pt}{16pt}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\definecolor{codegreen}{RGB}{36,104,57}
+\definecolor{codeblue}{RGB}{25,67,136}
+\definecolor{papergray}{RGB}{247,248,250}
+\definecolor{RGBbg}{RGB}{17,17,34}
+\lstset{basicstyle=\ttfamily\footnotesize,keywordstyle=\color{codeblue}\bfseries,
+ commentstyle=\color{codegreen},stringstyle=\color{violet!75!black},
+ numbers=left,numberstyle=\tiny\color{gray},numbersep=8pt,
+ breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,
+ showstringspaces=false,tabsize=4,frame=single,rulecolor=\color{gray!45},
+ backgroundcolor=\color{papergray},xleftmargin=1.8em,framexleftmargin=1.4em,
+ aboveskip=7pt,belowskip=6pt,captionpos=t}
+\pagestyle{plain}
+\hypersetup{pdftitle={Báo cáo thực tập cơ sở 2 - VGA Game Memory},pdfauthor={Bùi Đức Hiếu - DT070117}}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+{\Large\bfseries HỌC VIỆN KỸ THUẬT MẬT MÃ}\\[8pt]
+{\large KHOA ĐIỆN TỬ VI MẠCH}\\[12pt]
+\vspace{0.4cm}
+\includegraphics[width=6.8cm]{figures/logo.png}
+\par\vspace{0.55cm}
+\hrule height 1pt
+\vspace{0.8cm}
+{\LARGE\bfseries BÁO CÁO THỰC TẬP CƠ SỞ 2}\\[14pt]
+\hrule height 1pt
+\vspace{1.1cm}
+{\Large\bfseries Thiết kế VGA Game -- Memory (lật thẻ)\\[4pt] trên nền tảng FPGA Arty A7-35T}\\[14pt]
+{\large Đề tài số 37}\\[20pt]
+\begin{tabular}{@{}p{7cm}p{6cm}@{}}
+\textit{Sinh viên thực hiện:} & \textit{Giảng viên hướng dẫn:}\\[6pt]
+Bùi Đức Hiếu & ThS. Nguyễn Thanh Ngọc\\
+MSSV: DT070117 & \\
+Lớp: L01 & \\
+\end{tabular}
+\vfill
+
+{\large Hà Nội, ngày 27 tháng 12 năm 2026}
+\end{center}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\chapter*{LỜI NÓI ĐẦU}
+\addcontentsline{toc}{chapter}{LỜI NÓI ĐẦU}
+Trong quá trình học các môn chuyên ngành, em đã được làm quen với ngôn ngữ mô tả phần cứng VHDL và cách thiết kế các mạch số trên FPGA. Ở học phần Thực tập cơ sở 2, em muốn tìm hiểu thêm cách đưa một hệ thống tương tác lên FPGA và hiển thị kết quả ra màn hình. Vì vậy, em chọn đề tài số 37: \textbf{“VGA Game -- Memory (lật thẻ) trên nền tảng FPGA Arty A7-35T”}.
+
+Trong đề tài này, em sử dụng kit Arty A7-35T kết hợp với module Pmod VGA để xây dựng trò chơi tìm cặp thẻ giống nhau. Bàn chơi có 16 thẻ, người chơi sử dụng các nút nhấn trên kit để di chuyển và lật thẻ. FPGA thực hiện xử lý trạng thái trò chơi, so sánh hai thẻ và phát tín hiệu hiển thị ra màn hình. Thông qua việc thiết kế và chạy thử trên kit, em có cơ hội tìm hiểu rõ hơn về máy trạng thái hữu hạn, xử lý tín hiệu nút nhấn và nguyên lý hoạt động của giao tiếp VGA.
+
+Em xin chân thành cảm ơn cô ThS. Nguyễn Thanh Ngọc đã hướng dẫn và hỗ trợ em trong quá trình thực hiện đề tài. Em mong nhận được ý kiến góp ý của cô để hoàn thiện báo cáo và rút kinh nghiệm cho những lần thiết kế sau.
+
+\begin{flushright}
+\begin{tabular}{@{}c@{}}
+\textit{Hà Nội, ngày 27 tháng 12 năm 2026}\\[5pt]
+\textbf{Sinh viên thực hiện}\\[12pt]
+\textbf{Bùi Đức Hiếu}
+\end{tabular}
+\end{flushright}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{DANH MỤC HÌNH ẢNH}
+\listoffigures
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{DANH MỤC BẢNG BIỂU}
+\listoftables
+\clearpage
+\chapter*{DANH MỤC TỪ VIẾT TẮT}
+\addcontentsline{toc}{chapter}{DANH MỤC TỪ VIẾT TẮT}
+{\small
+\noindent\begin{tabularx}{\textwidth}{P{2cm}P{6.2cm}Y}
+\toprule
+\textbf{Ký hiệu} & \textbf{Tiếng Anh} & \textbf{Ý nghĩa}\\\midrule
+FPGA & Field Programmable Gate Array & Vi mạch logic lập trình được\\
+VHDL & VHSIC Hardware Description Language & Ngôn ngữ mô tả phần cứng\\
+RTL & Register Transfer Level & Mức truyền thanh ghi\\
+FSM & Finite State Machine & Máy trạng thái hữu hạn\\
+VGA & Video Graphics Array & Chuẩn giao tiếp hiển thị\\
+RGB & Red, Green, Blue & Ba thành phần màu cơ bản\\
+HSYNC & Horizontal Synchronization & Đồng bộ ngang\\
+VSYNC & Vertical Synchronization & Đồng bộ dọc\\
+DAC & Digital-to-Analog Converter & Bộ chuyển đổi số sang tương tự\\
+Pmod & Peripheral Module & Module ngoại vi\\
+GPIO & General-Purpose Input/Output & Cổng vào/ra đa dụng\\
+LED & Light-Emitting Diode & Điốt phát quang\\
+LUT & Look-Up Table & Bảng tra logic\\
+FF & Flip-Flop & Phần tử lưu trữ 1 bit\\
+BRAM & Block Random Access Memory & Bộ nhớ khối trên FPGA\\
+JTAG & Joint Test Action Group & Giao diện nạp và kiểm tra\\
+XDC & Xilinx Design Constraints & Ràng buộc thiết kế Xilinx\\
+Tcl & Tool Command Language & Ngôn ngữ lệnh công cụ\\
+\bottomrule
+\end{tabularx}
+}
+
+\clearpage
+\pagenumbering{arabic}
+\chapter{TỔNG QUAN ĐỀ TÀI}
+\input{sections/01_muctieu}
+\input{sections/02b_hardware}
+\chapter{CƠ SỞ LÝ THUYẾT VÀ THIẾT KẾ HỆ THỐNG}
+\input{sections/02_lythuyet}
+\input{sections/03_thietke}
+\input{sections/03b_shuffle}
+\chapter{MÔ PHỎNG VÀ TRIỂN KHAI TRÊN VIVADO}
+\input{sections/04_kiemtra}
+\input{sections/04b_shuffle_test}
+\chapter{KẾT QUẢ THỰC NGHIỆM TRÊN PHẦN CỨNG ARTY A7-35T}
+\input{sections/05_thucnghiem}
+\chapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+\input{sections/06_ketluan}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+\begin{thebibliography}{9}
+\bibitem{arty} Digilent, \textit{Arty A7 Reference Manual}, mục Oscillators/Clocks và Basic I/O. \url{https://digilent.com/reference/programmable-logic/arty-a7/reference-manual}.
+\bibitem{pmod} Digilent, \textit{Pmod VGA Reference Manual}, Rev. C, 22/01/2018. \url{https://digilent.com/reference/_media/reference/pmod/pmodvga/pmodvga_rm.pdf}.
+\bibitem{pmodsch} Digilent, \textit{Pmod VGA Schematic}, Rev. C.0. \url{https://digilent.com/reference/_media/reference/pmod/pmodvga/pmodvga_sch.pdf}.
+\bibitem{digilentdemo} Digilent, \textit{Arty A7-35 Pmod VGA Demo}, mã nguồn thiết kế tham khảo. \url{https://github.com/Digilent/Arty-A7-35-Pmod-VGA}.
+\bibitem{digilentxdc} Digilent, \textit{Arty Master XDC trong VGA Demo}, tệp ràng buộc chân tham khảo. \url{https://github.com/Digilent/Arty-A7-35-Pmod-VGA/blob/master/src/constraints/Arty_Master.xdc}.
+\end{thebibliography}
+\appendix
+\renewcommand{\thesection}{\thechapter.\arabic{section}}
+\titleformat{\chapter}[display]{\normalfont\Large\bfseries\centering}{PHỤ LỤC \thechapter}{10pt}{\LARGE}
+\chapter{MÃ NGUỒN THIẾT KẾ PHIÊN BẢN V2}
+\setstretch{1.0}
+\setlength{\parskip}{0pt}
+Phụ lục trình bày mã nguồn phiên bản V2 có chức năng xáo trộn thẻ, gồm RTL, testbench, XDC và script Tcl. Kết quả mô phỏng V1, V2 và ảnh thực nghiệm V1 được trình bày tại Chương III và Chương IV.
+\Needspace{7\baselineskip}
+\section{Khai báo dữ liệu thẻ -- memory\_pkg.vhd}
+\lstinputlisting[language=VHDL]{src/memory_pkg.vhd}
+\Needspace{7\baselineskip}
+\section{Đồng bộ và chống dội nút nhấn -- button\_debounce.vhd}
+\lstinputlisting[language=VHDL]{src/button_debounce.vhd}
+\Needspace{7\baselineskip}
+\section{Bộ sinh số giả ngẫu nhiên -- lfsr.vhd}
+\lstinputlisting[language=VHDL]{src/lfsr.vhd}
+\Needspace{7\baselineskip}
+\section{Bộ điều khiển logic trò chơi -- memory\_game.vhd}
+\lstinputlisting[language=VHDL]{src/memory_game.vhd}
+\Needspace{7\baselineskip}
+\section{Bộ tạo thời gian VGA -- vga\_controller.vhd}
+\lstinputlisting[language=VHDL]{src/vga_controller.vhd}
+\Needspace{7\baselineskip}
+\section{Khối dựng hình -- game\_renderer.vhd}
+\lstinputlisting[language=VHDL]{src/game_renderer.vhd}
+\Needspace{7\baselineskip}
+\section{Khối tích hợp -- top.vhd}
+\lstinputlisting[language=VHDL]{src/top.vhd}
+\Needspace{7\baselineskip}
+\section{Testbench -- tb\_memory\_game.vhd}
+\lstinputlisting[language=VHDL]{sim/tb_memory_game.vhd}
+\Needspace{7\baselineskip}
+\section{Ràng buộc chân -- arty\_a7\_memory.xdc}
+\lstinputlisting[language=tcl]{constraints/arty_a7_memory.xdc}
+\Needspace{28\baselineskip}
+\section{Script tạo project -- create\_project.tcl}
+\lstinputlisting[language=tcl]{create_project.tcl}
+\Needspace{3\baselineskip}
+\par\medskip
+\noindent\textbf{GitHub demo:} \url{https://github.com/Hieu1506-cloud/memory_game_demo}
+\end{document}

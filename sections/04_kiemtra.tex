@@ -1,0 +1,43 @@
+\section{Thiết lập mô phỏng phiên bản V1}
+Testbench \code{tb_memory_game.vhd} kiểm tra trực tiếp khối điều khiển \code{memory_game} trên Vivado 2022.2. Tín hiệu \code{clk} có chu kỳ 10 ns, tương ứng tần số 100 MHz. Các thao tác nhấn nút được tạo bằng thủ tục \code{press} và đưa trực tiếp vào cổng \code{btn_pulse} của khối điều khiển.
+
+Để rút ngắn thời gian mô phỏng, tham số \code{HOLD_CYCLES} được đặt bằng 8, tương ứng 80 ns, thay cho 100\,000\,000 chu kỳ (1 giây) trên kit. Testbench kiểm tra hai trường hợp: chọn ô 0 và 1 (khác giá trị), sau đó chọn ô 0 và 11 (cùng ID 0).
+
+Chọn \code{tb_memory_game} làm Top trong Simulation Sources, sau đó chạy \textit{Run Simulation $\rightarrow$ Run Behavioral Simulation}. Hình \ref{fig:tb_waveform} là dạng sóng thực tế thu được trong cửa sổ mô phỏng của Vivado.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/waveform_memory_game.png}
+\caption{Dạng sóng mô phỏng Testbench Memory Game V1 trên Vivado}
+\label{fig:tb_waveform}
+\end{figure}
+
+Trong Hình \ref{fig:tb_waveform}, \code{cursor} là vị trí con trỏ (0--15); \code{opened} và \code{matched} lần lượt là mặt nạ 16 bit của các thẻ đang mở và đã ghép. \code{pairs} biểu diễn số cặp đúng, còn \code{won} báo trạng thái chiến thắng khi tìm đủ 8 cặp.
+
+\clearpage
+\section{Phân tích kết quả mô phỏng}
+\subsection{Trường hợp ghép sai}
+Sau khi \code{rst} về 0 tại khoảng 40 ns, con trỏ bắt đầu ở ô 0. Khi chọn thẻ thứ nhất (khoảng 65 ns), \code{opened} chuyển từ \code{0000} sang \code{0001}. Con trỏ được dịch sang ô 1 và thẻ thứ hai mở tại khoảng 105 ns, làm \code{opened} bằng \code{0003}. Sau 80 ns giữ hai thẻ, tại khoảng 185 ns, \code{opened} trở về \code{0000}; \code{matched} vẫn bằng \code{0000} và \code{pairs} vẫn bằng 0. Kết quả phù hợp với yêu cầu: hai thẻ khác giá trị phải tự úp lại và không làm tăng số cặp đúng.
+
+\subsection{Trường hợp ghép đúng}
+Con trỏ được đưa về ô 0, sau đó testbench phát xung chọn thẻ tại khoảng 255 ns. Con trỏ lần lượt đi qua các ô 1, 2, 3, 7 và 11 bằng các xung điều khiển phải, xuống. Khi chọn ô 11 tại khoảng 375 ns, \code{opened} bằng \code{0801} (hệ hexa), tức bit 0 và bit 11 cùng bằng 1. Đến khoảng 455 ns, \code{matched} chuyển sang \code{0801}, \code{pairs} tăng từ 0 lên 1, trong khi \code{opened} giữ nguyên. Hai thẻ được giữ mở vì cùng ID 0 theo \code{CARD_MAP}. Tín hiệu \code{won} vẫn bằng 0 do chưa tìm đủ 8 cặp.
+
+\begin{table}[H]
+\centering
+\caption{Đối chiếu kết quả hai trường hợp kiểm tra trên waveform}
+\label{tab:tb_result}
+\begin{tabularx}{\textwidth}{P{3.5cm}P{3.1cm}P{3.1cm}Y}
+\toprule
+\textbf{Tín hiệu sau thời gian giữ} & \textbf{Ghép sai (ô 0, 1)} & \textbf{Ghép đúng (ô 0, 11)} & \textbf{Đánh giá}\\\midrule
+\code{opened} (hex) & \code{0000} & \code{0801} & Phù hợp\\
+\code{matched} (hex) & \code{0000} & \code{0801} & Phù hợp\\
+\code{pairs} & 0 & 1 & Phù hợp\\
+\code{won} & 0 & 0 & Phù hợp\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Kết quả trong Bảng \ref{tab:tb_result} phù hợp với yêu cầu xử lý hai trường hợp ghép sai và ghép đúng. Các lệnh \code{assert} trong testbench kiểm tra con trỏ, trạng thái thẻ, số cặp và tín hiệu chiến thắng. Nếu các kiểm tra đều đạt, testbench sẽ in thông báo \texttt{PASS: mismatch hides, matching cards remain, score updates} trong cửa sổ console. Phạm vi mô phỏng tập trung vào logic trò chơi, chưa bao gồm kiểm tra chống dội nút nhấn, tín hiệu VGA và trường hợp tìm đủ 8 cặp.
+
+\section{Tổng hợp và triển khai trên Vivado}
+Dự án dùng Vivado 2022.2 với FPGA Artix-7 trên kit Arty A7-35T. Tệp \code{create_project.tcl} thêm các tệp VHDL, XDC và testbench; trong Design Sources, \code{top} được chọn làm module chính. Quy trình triển khai phần cứng gồm Run Synthesis, Run Implementation, Generate Bitstream và nạp bitstream cho kit qua Hardware Manager. Kết quả kiểm tra trên phần cứng được trình bày ở Chương IV.
